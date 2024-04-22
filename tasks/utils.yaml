@@ -45,8 +45,9 @@
   when: "'slack-desktop' not in ansible_facts.packages"
 
 - name: Install Zoom
-  ansible.builtin.include_tasks:
-    file: ./utils/zoom.yaml
+  ansible.builtin.apt:
+    deb: "https://zoom.us/client/5.17.1.1840/zoom_amd64.deb"
+  when: "'zoom' not in ansible_facts.packages"
 
 - name: Install Bluemail
   ansible.builtin.include_tasks:

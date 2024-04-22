@@ -1,0 +1,25 @@
+- name: Install Remmina
+  ansible.builtin.apt:
+    name: remmina
+    state: present
+
+- name: Get SSH agent path
+  become: false
+  changed_when: false
+  ansible.builtin.shell:
+    cmd: "gpgconf --list-dirs | grep ssh | cut -d: -f2"
+  register: remmina_ssh_agent_path
+
+- name: Get current user udi
+  become: false
+  changed_when: false
+  ansible.builtin.shell:
+    cmd: "id -u"
+  register: remmina_uid
+
+- name: Override ssh agent socket path
+  ansible.builtin.lineinfile:
+    path: /usr/bin/remmina-file-wrapper
+    regex: "^export\\s+SSH_AUTH_SOCK=.*"
+    line: "export SSH_AUTH_SOCK=\"{{ remmina_ssh_agent_path.stdout | replace(remmina_uid.stdout,'$UID') }}\""
+    insertbefore: "^case.*$"

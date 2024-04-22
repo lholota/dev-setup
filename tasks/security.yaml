@@ -11,9 +11,9 @@
   ansible.builtin.include_tasks:
     file: ./security/yubikey-gpg.yaml
 
-- name: Configure sign in with Yubikey
-  ansible.builtin.include_tasks:
-    file: ./security/signin-yubikey.yaml
+# - name: Configure sign in with Yubikey
+#   ansible.builtin.include_tasks:
+#     file: ./security/signin-yubikey.yaml
 
 - name: Configure sign in with fingerprints
   ansible.builtin.include_tasks:

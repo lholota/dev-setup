@@ -1,10 +1,10 @@
 - name: Install 
   ansible.builtin.apt:
     name: 
-      - kubectl
-      - helm
-      - lens
-      - virt-manager
+      # - kubectl
+      # - helm
+      # - lens
+      # - virt-manager
       - terraform
     state: present
 
@@ -18,6 +18,10 @@
     name: "{{ lookup('env', 'USER') }}"
     append: true
     groups: libvirt
+
+- name: Install Reminna
+  ansible.builtin.include_tasks:
+    file: ./ops/remmina.yaml
 
 - name: Install SOPS
   ansible.builtin.include_tasks:
