@@ -1,0 +1,4 @@
+---
+collections:
+  # Provides the homebrew, homebrew_cask, homebrew_tap and osx_defaults modules
+  - name: community.general

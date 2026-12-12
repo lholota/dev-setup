@@ -1,0 +1,6 @@
+---
+all:
+  children:
+    macos:
+      hosts:
+        localhost-macos:

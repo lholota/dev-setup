@@ -1,0 +1,10 @@
+---
+# Cimpress specific setup. Only runs when explicitly requested with `--tags cimpress`
+# (imported with the special `never` tag in setup-macos.yml).
+
+- name: "Cimpress | Security"
+  community.general.homebrew_cask:
+    name:
+      - okta-verify
+    state: present
+    path: "{{ homebrew_prefix }}/bin"

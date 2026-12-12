@@ -1,0 +1,165 @@
+---
+# Applications installed via Homebrew, one task per category.
+# GUI apps are casks (community.general.homebrew_cask), CLI tools are formulae
+# (community.general.homebrew). Categories with both use a block of two tasks.
+
+- name: "Apps | System tools"
+  community.general.homebrew_cask:
+    name:
+      - openlogi
+      - hiddenbar
+      - rectangle
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-system
+
+- name: "Apps | VPN clients"
+  community.general.homebrew_cask:
+    name:
+      - aws-vpn-client
+      - protonvpn
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-vpn
+
+- name: "Apps | Utils"
+  community.general.homebrew_cask:
+    name:
+      - ghostty
+      - spotify
+      - pinta
+      - drawio
+      - visualdiffer
+      - coteditor
+      - itsypad
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-utils
+
+- name: "Apps | Browsers"
+  community.general.homebrew_cask:
+    name:
+      - zen
+      - crest-browser
+      - google-chrome
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-browsers
+
+- name: "Apps | Communicators"
+  community.general.homebrew_cask:
+    name:
+      - slack
+      - threema-work@beta
+      - zoom
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-communicators
+
+- name: "Apps | Cloud clients"
+  community.general.homebrew_cask:
+    name:
+      - onedrive
+      - opencloud
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-cloud
+
+- name: "Apps | Security"
+  community.general.homebrew_cask:
+    name:
+      - yubico-authenticator
+      - bitwarden
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-security
+
+- name: "Apps | AI"
+  community.general.homebrew_cask:
+    name:
+      - claude-code
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+  tags:
+    - apps-ai
+
+- name: "Apps | Dev & Ops"
+  tags:
+    - apps-devops
+  block:
+    - name: "Apps | Dev & Ops | Add official HashiCorp tap"
+      community.general.homebrew_tap:
+        name: hashicorp/tap
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+
+    - name: "Apps | Dev & Ops | List trusted third-party formulae"
+      ansible.builtin.command: "{{ homebrew_prefix }}/bin/brew trust --json=v1"
+      register: apps_brew_trust
+      changed_when: false
+      check_mode: false
+
+    # Homebrew refuses to load formulae from non-official taps until they are trusted
+    - name: "Apps | Dev & Ops | Trust Terraform formula from HashiCorp tap"
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_prefix }}/bin/brew"
+          - trust
+          - --formula
+          - hashicorp/tap/terraform
+      when: "'hashicorp/tap/terraform' not in (apps_brew_trust.stdout | from_json).formulae"
+      changed_when: true
+
+    - name: "Apps | Dev & Ops | CLI tools"
+      community.general.homebrew:
+        name:
+          - git
+          - hashicorp/tap/terraform
+          - colima
+          - docker
+          - docker-compose
+          - kubernetes-cli
+          - awscli
+          - helm
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+
+    - name: "Apps | Dev & Ops | Applications"
+      community.general.homebrew_cask:
+        name:
+          - bruno
+          - zed
+          - freelens
+          - azure-cli
+          - etcher
+          - remote-desktop-manager
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+
+- name: "Apps | SDKs"
+  tags:
+    - apps-sdks
+  block:
+    - name: "Apps | SDKs | Formulae"
+      community.general.homebrew:
+        name:
+          - node
+          - rust
+          - python
+          - aws-sam-cli
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+
+    - name: "Apps | SDKs | Casks"
+      community.general.homebrew_cask:
+        name:
+          - dotnet-sdk
+        state: present
+        path: "{{ homebrew_prefix }}/bin"

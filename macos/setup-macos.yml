@@ -1,0 +1,29 @@
+---
+- name: "Configure macOS host"
+  hosts: macos
+  vars:
+    homebrew_prefix: /opt/homebrew
+  tasks:
+    - name: "Install Homebrew"
+      ansible.builtin.import_tasks: "./tasks/homebrew.yml"
+      tags:
+        - homebrew
+
+    - name: "Install applications"
+      ansible.builtin.import_tasks: "./tasks/apps.yaml"
+      tags:
+        - apps
+
+    # `never` skips this unless the `cimpress` tag is requested explicitly
+    - name: "Cimpress specific setup"
+      ansible.builtin.import_tasks: "./tasks/cimpress.yaml"
+      tags:
+        - never
+        - cimpress
+
+  # Add further steps as task files under ./tasks and import them here, e.g.:
+  #
+  #   - name: "Install basic utilities"
+  #     ansible.builtin.import_tasks: "./tasks/util-packages.yml"
+  #     tags:
+  #       - basic

@@ -1,0 +1,100 @@
+---
+# Installs Homebrew without the official install.sh, which requires cached sudo
+# credentials when run non-interactively. Mirrors what install.sh does: install
+# the Command Line Tools, create the prefix owned by the current user, clone the
+# brew repository into it and let `brew update` switch it to the latest release.
+
+- name: "Homebrew | Only Apple Silicon is supported"
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] == 'arm64'
+    fail_msg: "Homebrew task assumes Apple Silicon (prefix {{ homebrew_prefix }})"
+    quiet: true
+
+- name: "Homebrew | Check Command Line Tools"
+  ansible.builtin.command: xcode-select --print-path
+  register: homebrew_clt
+  changed_when: false
+  failed_when: false
+
+- name: "Homebrew | Install Command Line Tools"
+  when: homebrew_clt.rc != 0
+  block:
+    - name: "Homebrew | Make softwareupdate offer Command Line Tools"
+      ansible.builtin.file:
+        path: /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+        state: touch
+        mode: "0644"
+
+    - name: "Homebrew | Find Command Line Tools package"
+      ansible.builtin.shell: |
+        set -o pipefail
+        softwareupdate --list 2>&1 \
+          | grep -B 1 -E 'Command Line Tools' \
+          | awk -F'*' '/^ *\*/ {print $2}' \
+          | sed -e 's/^ *Label: //' -e 's/^ *//' \
+          | sort -V | tail -n 1
+      args:
+        executable: /bin/bash
+      register: homebrew_clt_label
+      changed_when: false
+      failed_when: homebrew_clt_label.stdout | length == 0
+
+    - name: "Homebrew | Install Command Line Tools package"
+      ansible.builtin.command:
+        argv:
+          - softwareupdate
+          - --install
+          - "{{ homebrew_clt_label.stdout }}"
+          - --agree-to-license
+      become: true
+      changed_when: true
+
+  always:
+    - name: "Homebrew | Clean up softwareupdate flag"
+      ansible.builtin.file:
+        path: /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+        state: absent
+
+- name: "Homebrew | Check brew"
+  ansible.builtin.stat:
+    path: "{{ homebrew_prefix }}/bin/brew"
+  register: homebrew_brew
+
+- name: "Homebrew | Install brew"
+  when: not homebrew_brew.stat.exists
+  block:
+    - name: "Homebrew | Create prefix owned by {{ ansible_facts['user_id'] }}"
+      ansible.builtin.file:
+        path: "{{ homebrew_prefix }}"
+        state: directory
+        owner: "{{ ansible_facts['user_id'] }}"
+        group: admin
+        mode: "0755"
+      become: true
+
+    - name: "Homebrew | Clone brew repository"
+      ansible.builtin.git:
+        repo: https://github.com/Homebrew/brew
+        dest: "{{ homebrew_prefix }}"
+        update: false
+
+    - name: "Homebrew | Switch to latest release and install dependencies"
+      ansible.builtin.command: "{{ homebrew_prefix }}/bin/brew update --force --quiet"
+      environment:
+        HOMEBREW_NO_ANALYTICS: "1"
+      changed_when: true
+
+- name: "Homebrew | Add brew to shell environment"
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['user_dir'] }}/.zprofile"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: Homebrew"
+    block: |
+      eval "$({{ homebrew_prefix }}/bin/brew shellenv)"
+
+- name: "Homebrew | Install BrewUI (Homebrew's official GUI)"
+  community.general.homebrew_cask:
+    name: homebrew-app
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
