@@ -1,6 +1,12 @@
 ---
 - name: "Configure macOS host"
   hosts: macos
+  # Used for become and also passed to casks that run .pkg installers via sudo
+  # (the password given via -K is not available to tasks as a variable)
+  vars_prompt:
+    - name: ansible_become_password
+      prompt: "Password (for sudo)"
+      private: true
   vars:
     homebrew_prefix: /opt/homebrew
   tasks:
@@ -14,6 +20,16 @@
       tags:
         - apps
 
+    - name: "Set up keyboard and mouse controls"
+      ansible.builtin.import_tasks: "./tasks/controls.yaml"
+      tags:
+        - controls
+
+    - name: "Set up zsh"
+      ansible.builtin.import_tasks: "./tasks/zsh.yaml"
+      tags:
+        - zsh
+
     # `never` skips this unless the `cimpress` tag is requested explicitly
     - name: "Cimpress specific setup"
       ansible.builtin.import_tasks: "./tasks/cimpress.yaml"
@@ -21,9 +37,9 @@
         - never
         - cimpress
 
-  # Add further steps as task files under ./tasks and import them here, e.g.:
-  #
-  #   - name: "Install basic utilities"
-  #     ansible.builtin.import_tasks: "./tasks/util-packages.yml"
-  #     tags:
-  #       - basic
+    # `never` skips this unless the `923` tag is requested explicitly
+    - name: "923 specific setup"
+      ansible.builtin.import_tasks: "./tasks/923.yaml"
+      tags:
+        - never
+        - "923"

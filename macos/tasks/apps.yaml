@@ -6,7 +6,6 @@
 - name: "Apps | System tools"
   community.general.homebrew_cask:
     name:
-      - openlogi
       - hiddenbar
       - rectangle
     state: present
@@ -54,7 +53,6 @@
   community.general.homebrew_cask:
     name:
       - slack
-      - threema-work@beta
       - zoom
     state: present
     path: "{{ homebrew_prefix }}/bin"
@@ -163,3 +161,4 @@
           - dotnet-sdk
         state: present
         path: "{{ homebrew_prefix }}/bin"
+# TODO: Use community.general.launchd to disable running apps on startup where it's not required

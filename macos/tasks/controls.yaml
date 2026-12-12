@@ -1,0 +1,69 @@
+---
+# Config files are copied from ../files. Both apps also write their config when
+# settings change in the UI, so the previous file is kept as a timestamped backup.
+
+# System-wide, so the layout is also available on the login screen
+- name: "Controls | Install Czech PC keyboard layout"
+  ansible.builtin.copy:
+    src: keyboard/Czech PC.keylayout
+    dest: /Library/Keyboard Layouts/Czech PC.keylayout
+    owner: root
+    group: wheel
+    mode: "0644"
+  become: true
+
+# Same as adding it in System Settings > Keyboard > Input Sources, no logout needed.
+# Runs in check mode too (with --check, the script then only reports).
+# A loose .keylayout gets the ID org.unknown.keylayout.<name without spaces>.
+- name: "Controls | Enable Czech PC keyboard layout"
+  ansible.builtin.command:
+    argv: "{{ ['/usr/bin/swift', playbook_dir ~ '/scripts/enable-input-source.swift',
+               '/Library/Keyboard Layouts/Czech PC.keylayout',
+               'org.unknown.keylayout.CzechPC']
+              + (['--check'] if ansible_check_mode else []) }}"
+  register: controls_keyboard_layout
+  changed_when: controls_keyboard_layout.stdout == 'changed'
+  check_mode: false
+
+# Installs a driver via a .pkg, so brew needs sudo (password from the playbook prompt)
+- name: "Controls | Karabiner"
+  community.general.homebrew_cask:
+    name:
+      - karabiner-elements
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+    sudo_password: "{{ ansible_become_password }}"
+
+- name: "Controls | Karabiner config directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/.config/karabiner"
+    state: directory
+    mode: "0700"
+
+# Karabiner watches this file and reloads it automatically
+- name: "Controls | Karabiner configuration"
+  ansible.builtin.copy:
+    src: karabiner/karabiner.json
+    dest: "{{ ansible_facts['user_dir'] }}/.config/karabiner/karabiner.json"
+    mode: "0600"
+    backup: true
+
+- name: "Controls | OpenLogi"
+  community.general.homebrew_cask:
+    name:
+      - openlogi
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+
+- name: "Controls | OpenLogi config directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/.config/openlogi"
+    state: directory
+    mode: "0755"
+
+- name: "Controls | OpenLogi configuration"
+  ansible.builtin.copy:
+    src: openlogi/config.toml
+    dest: "{{ ansible_facts['user_dir'] }}/.config/openlogi/config.toml"
+    mode: "0600"
+    backup: true

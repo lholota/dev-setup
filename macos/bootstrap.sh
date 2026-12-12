@@ -44,4 +44,4 @@ echo "Installing Ansible Galaxy dependencies..."
 
 echo "Done :)"
 echo "Re-open your shell so that ~/.local/bin is in PATH, then apply the playbook:"
-echo "  ansible-playbook -i inventory.yml -K setup-macos.yml"
+echo "  ansible-playbook -i inventory.yml setup-macos.yml"

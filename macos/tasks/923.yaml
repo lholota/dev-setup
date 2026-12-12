@@ -1,0 +1,12 @@
+---
+# 923 specific setup. Only runs when explicitly requested with `--tags 923`
+# (imported with the special `never` tag in setup-macos.yml).
+
+- name: "923 | Communicators"
+  community.general.homebrew_cask:
+    name:
+      - threema-work@beta
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+# Teams ignored by designed - to be used via browser
+# Same for Proton Mail and Proton Meet

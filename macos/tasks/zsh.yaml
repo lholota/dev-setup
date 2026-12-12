@@ -1,0 +1,73 @@
+---
+# zsh with Oh My Zsh. Runs after apps.yaml, kubectl is needed for its completion plugin.
+
+- name: "Zsh | Install zsh"
+  community.general.homebrew:
+    name:
+      - zsh
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+
+# Not updated by Ansible, Oh My Zsh updates itself
+- name: "Zsh | Install Oh My Zsh"
+  ansible.builtin.git:
+    repo: https://github.com/ohmyzsh/ohmyzsh.git
+    dest: "{{ ansible_facts['user_dir'] }}/.oh-my-zsh"
+    depth: 1
+    update: false
+
+# Custom plugin with kubectl completions, regenerated so it matches the installed kubectl
+- name: "Zsh | Generate kubectl completions"
+  ansible.builtin.command: "{{ homebrew_prefix }}/bin/kubectl completion zsh"
+  register: zsh_kubectl_completion
+  changed_when: false
+  check_mode: false
+
+- name: "Zsh | kubectl-autocomplete plugin directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/.oh-my-zsh/custom/plugins/kubectl-autocomplete"
+    state: directory
+    mode: "0755"
+
+- name: "Zsh | kubectl-autocomplete plugin"
+  ansible.builtin.copy:
+    content: "{{ zsh_kubectl_completion.stdout }}\n"
+    dest: "{{ ansible_facts['user_dir'] }}/.oh-my-zsh/custom/plugins/kubectl-autocomplete/kubectl-autocomplete.plugin.zsh"
+    mode: "0644"
+
+# Same as the Oh My Zsh installer does, an existing ~/.zshrc is left alone
+- name: "Zsh | Create ~/.zshrc from Oh My Zsh template"
+  ansible.builtin.copy:
+    src: "{{ ansible_facts['user_dir'] }}/.oh-my-zsh/templates/zshrc.zsh-template"
+    dest: "{{ ansible_facts['user_dir'] }}/.zshrc"
+    remote_src: true
+    force: false
+    mode: "0644"
+
+- name: "Zsh | Enable plugins in ~/.zshrc"
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['user_dir'] }}/.zshrc"
+    regexp: '^plugins=\('
+    line: "plugins=({{ zsh_plugins | join(' ') }})"
+    insertbefore: '^source \$ZSH/oh-my-zsh\.sh'
+  vars:
+    zsh_plugins:
+      - git
+      - aws
+      - kubectl-autocomplete
+      - ansible
+      - brew
+      - kubectl
+      - npm
+      - pip
+      - terraform
+      - ssh
+      - zsh-syntax-highlighting # bundled with Oh My Zsh
+
+# Requires Bitwarden (apps.yaml) with Settings > SSH agent enabled in the app.
+# Don't enable the ssh-agent Oh My Zsh plugin, it would start its own agent instead.
+- name: "Zsh | Use Bitwarden as the SSH agent"
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['user_dir'] }}/.zshrc"
+    regexp: '^export SSH_AUTH_SOCK='
+    line: 'export SSH_AUTH_SOCK="$HOME/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock"'
