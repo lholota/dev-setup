@@ -1,0 +1,54 @@
+---
+# Creates a directory for each git workspace at ~/Git/<name>.
+#
+# Include it from other task files with the git_workspaces variable, e.g.:
+#
+#   - name: "Set up git workspaces"
+#     ansible.builtin.include_tasks: git_workspace.yaml
+#     vars:
+#       git_workspaces:
+#         - name: lholota # Mandatory
+#           # All props below are optional, if not specified, default .gitconfig is used
+#           default_branch: main
+#           sign_commits: true
+#           signing_key: <key fingerprint>
+#           user:
+#             name: <User's name>
+#             email: <User's email>
+
+- name: "Git workspace | Create workspace directories"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/Git/{{ item.name }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ git_workspaces }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# Contains only the properties set for the workspace, the rest comes from ~/.gitconfig
+- name: "Git workspace | Create workspace .gitconfig"
+  ansible.builtin.template:
+    src: gitconfig-workspace.j2
+    dest: "{{ ansible_facts['user_dir'] }}/Git/{{ workspace.name }}/.gitconfig"
+    mode: "0644"
+  loop: "{{ git_workspaces }}"
+  loop_control:
+    loop_var: workspace
+    label: "{{ workspace.name }}"
+
+# ~/.gitconfig is rendered from a template by git.yaml, so the includeIf entries live in
+# ~/.gitconfig-workspaces (included at the end of ~/.gitconfig) to survive re-rendering.
+# gitdir/i matches case-insensitively, like the macOS file system.
+- name: "Git workspace | Register workspace in ~/.gitconfig"
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['user_dir'] }}/.gitconfig-workspaces"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: workspace {{ workspace.name }}"
+    block: |
+      [includeIf "gitdir/i:{{ ansible_facts['user_dir'] }}/Git/{{ workspace.name }}/**"]
+      	path = {{ ansible_facts['user_dir'] }}/Git/{{ workspace.name }}/.gitconfig
+  loop: "{{ git_workspaces }}"
+  loop_control:
+    loop_var: workspace
+    label: "{{ workspace.name }}"

@@ -1,0 +1,57 @@
+---
+# Git with global hooks and a default ~/.gitconfig rendered from the `git` variable
+# (host_vars). Per workspace settings are handled by git_workspace.yaml.
+
+- name: "Git | Install"
+  community.general.homebrew:
+    name:
+      - git
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+
+- name: "Git | Create ~/Git directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/Git"
+    state: directory
+    mode: "0700"
+
+- name: "Git | Create ~/.git/hooks directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/.git/hooks"
+    state: directory
+    mode: "0755"
+
+# Hooks must be executable, git runs them with sh when they have no shebang
+- name: "Git | Copy hook files"
+  ansible.builtin.copy:
+    src: git-hooks/
+    dest: "{{ ansible_facts['user_dir'] }}/.git/hooks/"
+    mode: "0755"
+
+- name: "Git | Default .gitconfig"
+  ansible.builtin.template:
+    src: gitconfig.j2
+    dest: "{{ ansible_facts['user_dir'] }}/.gitconfig"
+    mode: "0644"
+    backup: true
+
+- name: "Git | Private workspaces"
+  ansible.builtin.include_tasks: git_workspace.yaml
+  vars:
+    git_workspaces:
+      - name: lholota
+        default_branch: master
+        sign_commits: true
+        sign_tags: true
+        signing_key: "TODO"
+        user:
+          name: Lukas Holota
+          email: me@lholota.com
+      - name: homecentr
+        default_branch: master
+        sign_commits: true
+        sign_tags: true
+        signing_key: "TODO"
+        user:
+          name: Lukas Holota
+          email: me@lholota.com

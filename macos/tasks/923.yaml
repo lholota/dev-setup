@@ -2,6 +2,19 @@
 # 923 specific setup. Only runs when explicitly requested with `--tags 923`
 # (imported with the special `never` tag in setup-macos.yml).
 
+- name: "923 | Git workspaces"
+  ansible.builtin.include_tasks: git_workspace.yaml
+  vars:
+    git_workspaces:
+      - name: Allwyn
+        default_branch: main
+        sign_commits: true
+        sign_tags: true
+        signing_key: "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKijvVcXSIn5/Bqtu2gLHM8R9tYIEXVqqiKwYgC4l0Km"
+        user:
+          name: Lukas Holota
+          email: lukas.holota@allwyn.com
+
 - name: "923 | Communicators"
   community.general.homebrew_cask:
     name:

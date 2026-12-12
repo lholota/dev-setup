@@ -8,3 +8,16 @@
       - okta-verify
     state: present
     path: "{{ homebrew_prefix }}/bin"
+
+- name: "923 | Git workspaces"
+  ansible.builtin.include_tasks: git_workspace.yaml
+  vars:
+    git_workspaces:
+      - name: Cimpress
+        default_branch: master
+        sign_commits: true
+        sign_tags: true
+        signing_key: "TODO"
+        user:
+          name: Lukas Holota
+          email: lholota@cimpress.com

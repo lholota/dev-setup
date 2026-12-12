@@ -118,7 +118,6 @@
     - name: "Apps | Dev & Ops | CLI tools"
       community.general.homebrew:
         name:
-          - git
           - hashicorp/tap/terraform
           - colima
           - docker

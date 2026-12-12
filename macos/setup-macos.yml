@@ -20,6 +20,11 @@
       tags:
         - apps
 
+    - name: "Set up git"
+      ansible.builtin.import_tasks: "./tasks/git.yaml"
+      tags:
+        - git
+
     - name: "Set up keyboard and mouse controls"
       ansible.builtin.import_tasks: "./tasks/controls.yaml"
       tags:
