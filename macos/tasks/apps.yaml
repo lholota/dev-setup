@@ -74,6 +74,7 @@
     name:
       - yubico-authenticator
       - bitwarden
+      - bitwarden-cli
     state: present
     path: "{{ homebrew_prefix }}/bin"
   tags:
