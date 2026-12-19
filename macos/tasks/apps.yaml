@@ -106,10 +106,23 @@
 - name: "Apps | Dev & Ops"
   tags:
     - apps-devops
+  vars:
+    # Formulae from third-party taps (<user>/<tap>/<formula>), their taps are added and the
+    # formulae trusted before installing.
+    apps_devops_tap_formulae:
+      - hashicorp/tap/terraform
+      - siderolabs/tap/talosctl
+    apps_devops_formulae:
+      - colima
+      - docker
+      - docker-compose
+      - kubernetes-cli
+      - awscli
+      - helm
   block:
-    - name: "Apps | Dev & Ops | Add official HashiCorp tap"
+    - name: "Apps | Dev & Ops | Add third-party taps"
       community.general.homebrew_tap:
-        name: hashicorp/tap
+        name: "{{ apps_devops_tap_formulae | map('regex_replace', '^([^/]+/[^/]+)/.*$', '\\1') | unique }}"
         state: present
         path: "{{ homebrew_prefix }}/bin"
 
@@ -120,27 +133,20 @@
       check_mode: false
 
     # Homebrew refuses to load formulae from non-official taps until they are trusted
-    - name: "Apps | Dev & Ops | Trust Terraform formula from HashiCorp tap"
+    - name: "Apps | Dev & Ops | Trust third-party formulae"
       ansible.builtin.command:
         argv:
           - "{{ homebrew_prefix }}/bin/brew"
           - trust
           - --formula
-          - hashicorp/tap/terraform
-      when: "'hashicorp/tap/terraform' not in (apps_brew_trust.stdout | from_json).formulae"
+          - "{{ item }}"
+      loop: "{{ apps_devops_tap_formulae }}"
+      when: item not in (apps_brew_trust.stdout | from_json).formulae
       changed_when: true
 
     - name: "Apps | Dev & Ops | CLI tools"
       community.general.homebrew:
-        name:
-          - siderolabs/tap/talosctl
-          - hashicorp/tap/terraform
-          - colima
-          - docker
-          - docker-compose
-          - kubernetes-cli
-          - awscli
-          - helm
+        name: "{{ apps_devops_tap_formulae + apps_devops_formulae }}"
         state: present
         path: "{{ homebrew_prefix }}/bin"
 
