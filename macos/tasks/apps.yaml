@@ -76,15 +76,23 @@
     - apps-cloud
 
 - name: "Apps | Security"
-  community.general.homebrew_cask:
-    name:
-      - yubico-authenticator
-      - bitwarden
-      - bitwarden-cli
-    state: present
-    path: "{{ homebrew_prefix }}/bin"
   tags:
     - apps-security
+  block:
+    - name: "Apps | Security | Applications"
+      community.general.homebrew_cask:
+        name:
+          - yubico-authenticator
+          - bitwarden
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+
+    - name: "Apps | Security | CLI tools"
+      community.general.homebrew:
+        name:
+          - bitwarden-cli
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
 
 - name: "Apps | AI"
   community.general.homebrew_cask:
