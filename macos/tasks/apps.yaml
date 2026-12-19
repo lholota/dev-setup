@@ -119,6 +119,7 @@
     - name: "Apps | Dev & Ops | CLI tools"
       community.general.homebrew:
         name:
+          - siderolabs/tap/talosctl
           - hashicorp/tap/terraform
           - colima
           - docker
