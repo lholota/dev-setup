@@ -17,10 +17,11 @@
 # A loose .keylayout gets the ID org.unknown.keylayout.<name without spaces>.
 - name: "Controls | Enable Czech PC keyboard layout"
   ansible.builtin.command:
-    argv: "{{ ['/usr/bin/swift', playbook_dir ~ '/scripts/enable-input-source.swift',
-               '/Library/Keyboard Layouts/Czech PC.keylayout',
-               'org.unknown.keylayout.CzechPC']
-              + (['--check'] if ansible_check_mode else []) }}"
+    argv:
+      "{{ ['/usr/bin/swift', playbook_dir ~ '/scripts/enable-input-source.swift',
+      '/Library/Keyboard Layouts/Czech PC.keylayout',
+      'org.unknown.keylayout.CzechPC']
+      + (['--check'] if ansible_check_mode else []) }}"
   register: controls_keyboard_layout
   changed_when: controls_keyboard_layout.stdout == 'changed'
   check_mode: false
@@ -75,17 +76,23 @@
     state: present
     path: "{{ homebrew_prefix }}/bin"
 
-# Rectangle imports this file at its next launch (after asking for confirmation) and then
-# renames it. Export changes from Rectangle's settings to the file in the repo.
-- name: "Controls | Rectangle support directory"
-  ansible.builtin.file:
-    path: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle"
-    state: directory
-    mode: "0755"
-
-# Rectangle refuses symlinks and world-writable files
-- name: "Controls | Rectangle configuration"
+# This overrides the options file bypassing the import/export feature
+- name: "Controls | Rectangle options"
   ansible.builtin.copy:
-    src: rectangle/RectangleConfig.json
-    dest: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle/RectangleConfig.json"
+    src: rectangle/com.knollsoft.Rectangle.plist
+    dest: "{{ ansible_facts['user_dir'] }}/Library/Preferences/com.knollsoft.Rectangle.plist"
     mode: "0644"
+# # Rectangle imports this file at its next launch (after asking for confirmation) and then
+# # renames it. Export changes from Rectangle's settings to the file in the repo.
+# - name: "Controls | Rectangle support directory"
+#   ansible.builtin.file:
+#     path: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle"
+#     state: directory
+#     mode: "0755"
+
+# # Rectangle refuses symlinks and world-writable files
+# - name: "Controls | Rectangle configuration"
+#   ansible.builtin.copy:
+#     src: rectangle/RectangleConfig.json
+#     dest: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle/RectangleConfig.json"
+#     mode: "0644"
