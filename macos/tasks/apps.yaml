@@ -13,6 +13,7 @@
   tags:
     - apps-system
 
+# aws-vpn-client installs via a .pkg, so brew needs sudo (password from the playbook prompt)
 - name: "Apps | VPN clients"
   community.general.homebrew_cask:
     name:
@@ -20,6 +21,7 @@
       - protonvpn
     state: present
     path: "{{ homebrew_prefix }}/bin"
+    sudo_password: "{{ ansible_become_password }}"
   tags:
     - apps-vpn
 
@@ -49,6 +51,7 @@
   tags:
     - apps-browsers
 
+# zoom installs via a .pkg, so brew needs sudo (password from the playbook prompt)
 - name: "Apps | Communicators"
   community.general.homebrew_cask:
     name:
@@ -56,9 +59,11 @@
       - zoom
     state: present
     path: "{{ homebrew_prefix }}/bin"
+    sudo_password: "{{ ansible_become_password }}"
   tags:
     - apps-communicators
 
+# onedrive and opencloud install via .pkg installers, so brew needs sudo (password from the playbook prompt)
 - name: "Apps | Cloud clients"
   community.general.homebrew_cask:
     name:
@@ -66,6 +71,7 @@
       - opencloud
     state: present
     path: "{{ homebrew_prefix }}/bin"
+    sudo_password: "{{ ansible_become_password }}"
   tags:
     - apps-cloud
 
@@ -156,10 +162,12 @@
         state: present
         path: "{{ homebrew_prefix }}/bin"
 
+    # dotnet-sdk installs via a .pkg, so brew needs sudo (password from the playbook prompt)
     - name: "Apps | SDKs | Casks"
       community.general.homebrew_cask:
         name:
           - dotnet-sdk
         state: present
         path: "{{ homebrew_prefix }}/bin"
+        sudo_password: "{{ ansible_become_password }}"
 # TODO: Use community.general.launchd to disable running apps on startup where it's not required
