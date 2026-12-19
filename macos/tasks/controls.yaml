@@ -1,5 +1,5 @@
 ---
-# Config files are copied from ../files. Both apps also write their config when
+# Config files are copied from ../files. Karabiner and OpenLogi also write their config when
 # settings change in the UI, so the previous file is kept as a timestamped backup.
 
 # System-wide, so the layout is also available on the login screen
@@ -67,3 +67,25 @@
     dest: "{{ ansible_facts['user_dir'] }}/.config/openlogi/config.toml"
     mode: "0600"
     backup: true
+
+- name: "Controls | Rectangle"
+  community.general.homebrew_cask:
+    name:
+      - rectangle
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+
+# Rectangle imports this file at its next launch (after asking for confirmation) and then
+# renames it. Export changes from Rectangle's settings to the file in the repo.
+- name: "Controls | Rectangle support directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle"
+    state: directory
+    mode: "0755"
+
+# Rectangle refuses symlinks and world-writable files
+- name: "Controls | Rectangle configuration"
+  ansible.builtin.copy:
+    src: rectangle/RectangleConfig.json
+    dest: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle/RectangleConfig.json"
+    mode: "0644"
