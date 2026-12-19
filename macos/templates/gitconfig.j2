@@ -1,0 +1,22 @@
+# {{ ansible_managed }}, changes will be overwritten
+[user]
+	email = {{ git.user.email }}
+	name = {{ git.user.name }}
+{% if git.signing_key | default('', true) | length > 0 %}
+	signingKey = {{ git.signing_key }}
+{% endif %}
+
+[init]
+	defaultBranch = {{ git.default_branch }}
+[commit]
+	gpgSign = {{ git.sign_commits | bool | lower }}
+[tag]
+	forceSignAnnotated = {{ git.sign_tags | bool | lower }}
+
+[core]
+	hooksPath = {{ ansible_facts['user_dir'] }}/.git/hooks/
+
+# Workspace overrides (includeIf per workspace), maintained by git_workspace.yaml.
+# Kept last so workspace settings win. A missing file is ignored by git.
+[include]
+	path = {{ ansible_facts['user_dir'] }}/.gitconfig-workspaces

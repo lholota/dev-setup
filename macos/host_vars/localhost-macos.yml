@@ -1,0 +1,13 @@
+---
+ansible_host: localhost
+ansible_connection: local
+# Run modules with the same (uv managed) Python as ansible itself, macOS system Python is too old
+ansible_python_interpreter: "{{ ansible_playbook_python }}"
+git:
+  default_branch: master
+  sign_commits: false
+  sign_tags: false
+  sign_key: null
+  user:
+    name: Lukas Holota
+    email: me@lholota.com

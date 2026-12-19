@@ -1,0 +1,25 @@
+---
+# Cimpress specific setup. Only runs when explicitly requested with `--tags cimpress`
+# (imported with the special `never` tag in setup-macos.yml).
+
+# okta-verify installs via a .pkg, so brew needs sudo (password from the playbook prompt)
+- name: "Cimpress | Security"
+  community.general.homebrew_cask:
+    name:
+      - okta-verify
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+    sudo_password: "{{ ansible_become_password }}"
+
+- name: "923 | Git workspaces"
+  ansible.builtin.include_tasks: git_workspace.yaml
+  vars:
+    git_workspaces:
+      - name: Cimpress
+        default_branch: master
+        sign_commits: true
+        sign_tags: true
+        signing_key: "TODO"
+        user:
+          name: Lukas Holota
+          email: lholota@cimpress.com

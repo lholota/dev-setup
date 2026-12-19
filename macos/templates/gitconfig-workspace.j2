@@ -1,0 +1,27 @@
+# {{ ansible_managed }}, changes will be overwritten
+# Overrides of ~/.gitconfig for repositories in this workspace
+{% set signing_key = workspace.signing_key | default('', true) %}
+{% if workspace.user.email is defined or workspace.user.name is defined or signing_key | length > 0 %}
+[user]
+{% if workspace.user.email is defined %}
+	email = {{ workspace.user.email }}
+{% endif %}
+{% if workspace.user.name is defined %}
+	name = {{ workspace.user.name }}
+{% endif %}
+{% if signing_key | length > 0 %}
+	signingKey = {{ signing_key }}
+{% endif %}
+{% endif %}
+{% if signing_key is match('(key::)?ssh-') %}
+[gpg]
+	format = ssh
+{% endif %}
+{% if workspace.default_branch is defined %}
+[init]
+	defaultBranch = {{ workspace.default_branch }}
+{% endif %}
+{% if workspace.sign_commits is defined %}
+[commit]
+	gpgSign = {{ workspace.sign_commits | bool | lower }}
+{% endif %}
