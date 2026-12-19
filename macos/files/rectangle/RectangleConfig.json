@@ -97,6 +97,9 @@
     "experimentalWindowAnimations" : {
       "bool" : false
     },
+    "fitBesideSnappedWindows" : {
+      "bool" : false
+    },
     "footprintAlpha" : {
       "double" : 0.3
     },
@@ -139,6 +142,12 @@
     "ignoreDragSnapToo" : {
       "int" : 0
     },
+    "ignoreMenuBar" : {
+      "int" : 0
+    },
+    "ignoreShortcutsInMissionControl" : {
+      "bool" : true
+    },
     "ignoredSnapAreas" : {
       "int" : 0
     },
@@ -147,6 +156,18 @@
     },
     "launchOnLogin" : {
       "bool" : true
+    },
+    "layoutHelper" : {
+      "int" : 0
+    },
+    "layoutHelperCloseButton" : {
+      "bool" : true
+    },
+    "layoutHelperDenseGrids" : {
+      "bool" : false
+    },
+    "layoutHelperKeyboard" : {
+      "bool" : false
     },
     "minimumWindowHeight" : {
       "double" : 0.25
@@ -174,6 +195,9 @@
     },
     "moveFixedSizeToEdge" : {
       "int" : 1
+    },
+    "newWindowAction" : {
+
     },
     "notifiedOfProblemApps" : {
       "bool" : false
@@ -280,6 +304,9 @@
     "systemWideMouseDownApps" : {
 
     },
+    "thirdsAndFourthsAcrossDisplays" : {
+      "int" : 0
+    },
     "tileColumnsMaxWindows" : {
       "int" : 3
     },
@@ -308,6 +335,9 @@
       "int" : 0
     },
     "unsnapRestore" : {
+      "int" : 0
+    },
+    "verticalSixthsCycleTwelfths" : {
       "int" : 0
     },
     "verticalSplitRatio" : {
@@ -401,6 +431,10 @@
       "keyCode" : 11,
       "modifierFlags" : 786432
     },
+    "topHalf" : {
+      "keyCode" : 126,
+      "modifierFlags" : 786432
+    },
     "topLeft" : {
       "keyCode" : 32,
       "modifierFlags" : 786432
@@ -410,5 +444,5 @@
       "modifierFlags" : 786432
     }
   },
-  "version" : "111"
+  "version" : "113"
 }
