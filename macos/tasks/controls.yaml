@@ -26,6 +26,44 @@
   changed_when: controls_keyboard_layout.stdout == 'changed'
   check_mode: false
 
+# System Settings > Keyboard > Keyboard Shortcuts. Export after changing them in Settings:
+#   defaults export com.apple.symbolichotkeys files/keyboard/symbolichotkeys.plist
+#   plutil -convert xml1 files/keyboard/symbolichotkeys.plist
+# Both sides are converted to JSON for the comparison, so the plist format doesn't matter.
+- name: "Controls | Read keyboard shortcuts"
+  ansible.builtin.shell: |
+    set -o pipefail
+    defaults export com.apple.symbolichotkeys - | plutil -convert json -o - -
+  args:
+    executable: /bin/bash
+  register: controls_hotkeys_current
+  changed_when: false
+  failed_when: false # The domain doesn't exist until a shortcut is changed
+  check_mode: false
+
+- name: "Controls | Read keyboard shortcuts from repo"
+  ansible.builtin.command:
+    argv: [plutil, -convert, json, -o, "-", "{{ playbook_dir }}/files/keyboard/symbolichotkeys.plist"]
+  register: controls_hotkeys_desired
+  changed_when: false
+  check_mode: false
+
+# Replaces all shortcuts, the ones not in the file go back to their defaults
+- name: "Controls | Apply keyboard shortcuts"
+  when: >-
+    controls_hotkeys_current.rc != 0
+    or (controls_hotkeys_current.stdout | from_json) != (controls_hotkeys_desired.stdout | from_json)
+  block:
+    - name: "Controls | Import keyboard shortcuts"
+      ansible.builtin.command:
+        argv: [defaults, import, com.apple.symbolichotkeys, "{{ playbook_dir }}/files/keyboard/symbolichotkeys.plist"]
+      changed_when: true
+
+    # Makes the shortcuts take effect without logging out
+    - name: "Controls | Activate keyboard shortcuts"
+      ansible.builtin.command: /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+      changed_when: false
+
 # Installs a driver via a .pkg, so brew needs sudo (password from the playbook prompt)
 - name: "Controls | Karabiner"
   community.general.homebrew_cask:
