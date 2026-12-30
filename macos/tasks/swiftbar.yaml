@@ -1,0 +1,72 @@
+---
+# SwiftBar runs the scripts in its plugin directory and shows their output in the menu bar.
+# Plugins come from ../files/swiftbar, the refresh interval is part of each file name.
+
+- name: "SwiftBar | Install SwiftBar"
+  community.general.homebrew_cask:
+    name:
+      - swiftbar
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+
+- name: "SwiftBar | Plugin directory"
+  ansible.builtin.file:
+    path: "{{ swiftbar_plugin_dir }}"
+    state: directory
+    mode: "0755"
+
+# Without it SwiftBar asks for the plugin directory on the first start
+- name: "SwiftBar | Set plugin directory"
+  community.general.osx_defaults:
+    domain: com.ameba.SwiftBar
+    key: PluginDirectory
+    type: string
+    value: "{{ swiftbar_plugin_dir }}"
+
+- name: "SwiftBar | Plugins"
+  ansible.builtin.copy:
+    src: swiftbar/
+    dest: "{{ swiftbar_plugin_dir }}/"
+    mode: "0755"
+
+- name: "SwiftBar | LaunchAgents directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/Library/LaunchAgents"
+    state: directory
+    mode: "0755"
+
+# Starts SwiftBar at login. A LaunchAgent instead of SwiftBar's own "Launch at login" setting,
+# which can only be toggled from its UI. Listed under System Settings > General > Login Items
+# > Allow in the Background. launchd loads it at the next login, the task below covers this run.
+- name: "SwiftBar | Start at login"
+  ansible.builtin.copy:
+    dest: "{{ ansible_facts['user_dir'] }}/Library/LaunchAgents/local.swiftbar.login.plist"
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+    content: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+        <key>Label</key>
+        <string>local.swiftbar.login</string>
+        <key>ProgramArguments</key>
+        <array>
+          <string>/usr/bin/open</string>
+          <string>-g</string>
+          <string>-a</string>
+          <string>SwiftBar</string>
+        </array>
+        <key>RunAtLoad</key>
+        <true/>
+        <key>LimitLoadToSessionType</key>
+        <string>Aqua</string>
+      </dict>
+      </plist>
+
+# No-op when already running, SwiftBar watches the plugin directory and picks up changes itself
+- name: "SwiftBar | Start SwiftBar"
+  ansible.builtin.command:
+    argv: [/usr/bin/open, -g, -a, SwiftBar]
+  changed_when: false
+  when: not ansible_check_mode

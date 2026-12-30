@@ -20,6 +20,13 @@
       tags:
         - apps
 
+    - name: "Set up SwiftBar menu bar plugins"
+      ansible.builtin.import_tasks: "./tasks/swiftbar.yaml"
+      vars:
+        swiftbar_plugin_dir: "{{ ansible_facts['user_dir'] }}/.config/swiftbar/plugins"
+      tags:
+        - swiftbar
+
     - name: "Set up git"
       ansible.builtin.import_tasks: "./tasks/git.yaml"
       tags:
