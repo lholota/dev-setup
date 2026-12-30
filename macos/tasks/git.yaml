@@ -43,7 +43,7 @@
         default_branch: master
         sign_commits: true
         sign_tags: true
-        signing_key: "TODO"
+        signing_key: "{{ git.signing_keys.private }}"
         user:
           name: Lukas Holota
           email: me@lholota.com
@@ -51,7 +51,7 @@
         default_branch: master
         sign_commits: true
         sign_tags: true
-        signing_key: "TODO"
+        signing_key: "{{ git.signing_keys.private }}"
         user:
           name: Lukas Holota
           email: me@lholota.com
