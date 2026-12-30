@@ -1,5 +1,5 @@
 ---
-# Config files are copied from ../files. Both apps also write their config when
+# Config files are copied from ../files. Karabiner and OpenLogi also write their config when
 # settings change in the UI, so the previous file is kept as a timestamped backup.
 
 # System-wide, so the layout is also available on the login screen
@@ -17,13 +17,52 @@
 # A loose .keylayout gets the ID org.unknown.keylayout.<name without spaces>.
 - name: "Controls | Enable Czech PC keyboard layout"
   ansible.builtin.command:
-    argv: "{{ ['/usr/bin/swift', playbook_dir ~ '/scripts/enable-input-source.swift',
-               '/Library/Keyboard Layouts/Czech PC.keylayout',
-               'org.unknown.keylayout.CzechPC']
-              + (['--check'] if ansible_check_mode else []) }}"
+    argv:
+      "{{ ['/usr/bin/swift', playbook_dir ~ '/scripts/enable-input-source.swift',
+      '/Library/Keyboard Layouts/Czech PC.keylayout',
+      'org.unknown.keylayout.CzechPC']
+      + (['--check'] if ansible_check_mode else []) }}"
   register: controls_keyboard_layout
   changed_when: controls_keyboard_layout.stdout == 'changed'
   check_mode: false
+
+# System Settings > Keyboard > Keyboard Shortcuts. Export after changing them in Settings:
+#   defaults export com.apple.symbolichotkeys files/keyboard/symbolichotkeys.plist
+#   plutil -convert xml1 files/keyboard/symbolichotkeys.plist
+# Both sides are converted to JSON for the comparison, so the plist format doesn't matter.
+- name: "Controls | Read keyboard shortcuts"
+  ansible.builtin.shell: |
+    set -o pipefail
+    defaults export com.apple.symbolichotkeys - | plutil -convert json -o - -
+  args:
+    executable: /bin/bash
+  register: controls_hotkeys_current
+  changed_when: false
+  failed_when: false # The domain doesn't exist until a shortcut is changed
+  check_mode: false
+
+- name: "Controls | Read keyboard shortcuts from repo"
+  ansible.builtin.command:
+    argv: [plutil, -convert, json, -o, "-", "{{ playbook_dir }}/files/keyboard/symbolichotkeys.plist"]
+  register: controls_hotkeys_desired
+  changed_when: false
+  check_mode: false
+
+# Replaces all shortcuts, the ones not in the file go back to their defaults
+- name: "Controls | Apply keyboard shortcuts"
+  when: >-
+    controls_hotkeys_current.rc != 0
+    or (controls_hotkeys_current.stdout | from_json) != (controls_hotkeys_desired.stdout | from_json)
+  block:
+    - name: "Controls | Import keyboard shortcuts"
+      ansible.builtin.command:
+        argv: [defaults, import, com.apple.symbolichotkeys, "{{ playbook_dir }}/files/keyboard/symbolichotkeys.plist"]
+      changed_when: true
+
+    # Makes the shortcuts take effect without logging out
+    - name: "Controls | Activate keyboard shortcuts"
+      ansible.builtin.command: /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+      changed_when: false
 
 # Installs a driver via a .pkg, so brew needs sudo (password from the playbook prompt)
 - name: "Controls | Karabiner"
@@ -67,3 +106,33 @@
     dest: "{{ ansible_facts['user_dir'] }}/.config/openlogi/config.toml"
     mode: "0600"
     backup: true
+
+- name: "Controls | Rectangle"
+  community.general.homebrew_cask:
+    name:
+      - rectangle
+    state: present
+    path: "{{ homebrew_prefix }}/bin"
+
+# This overrides the options file bypassing the import/export feature
+# - name: "Controls | Rectangle options"
+#   ansible.builtin.copy:
+#     src: rectangle/com.knollsoft.Rectangle.plist
+#     dest: "{{ ansible_facts['user_dir'] }}/Library/Preferences/com.knollsoft.Rectangle.plist"
+#     mode: "0644"
+#     force: true
+
+# Rectangle imports this file at its next launch (after asking for confirmation) and then
+# renames it. Export changes from Rectangle's settings to the file in the repo.
+- name: "Controls | Rectangle support directory"
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle"
+    state: directory
+    mode: "0755"
+
+# Rectangle refuses symlinks and world-writable files
+- name: "Controls | Rectangle configuration"
+  ansible.builtin.copy:
+    src: rectangle/RectangleConfig.json
+    dest: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Rectangle/RectangleConfig.json"
+    mode: "0644"

@@ -7,7 +7,6 @@
   community.general.homebrew_cask:
     name:
       - hiddenbar
-      - rectangle
     state: present
     path: "{{ homebrew_prefix }}/bin"
   tags:

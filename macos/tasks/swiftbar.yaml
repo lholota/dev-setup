@@ -64,9 +64,18 @@
       </dict>
       </plist>
 
-# No-op when already running, SwiftBar watches the plugin directory and picks up changes itself
+- name: "SwiftBar | Check if running"
+  ansible.builtin.command:
+    argv: [/usr/bin/pgrep, -x, SwiftBar]
+  register: swiftbar_running
+  changed_when: false
+  failed_when: swiftbar_running.rc not in [0, 1]
+  check_mode: false
+
+# Only when not running, SwiftBar watches the plugin directory and picks up changes itself
 - name: "SwiftBar | Start SwiftBar"
   ansible.builtin.command:
     argv: [/usr/bin/open, -g, -a, SwiftBar]
-  changed_when: false
-  when: not ansible_check_mode
+  when:
+    - swiftbar_running.rc == 1
+    - not ansible_check_mode
