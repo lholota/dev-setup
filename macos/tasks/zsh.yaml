@@ -44,6 +44,20 @@
     force: false
     mode: "0644"
 
+# robbyrussell with the full path of the current directory instead of just its name
+- name: "Zsh | Custom theme"
+  ansible.builtin.copy:
+    src: zsh/robbyrussell-path.zsh-theme
+    dest: "{{ ansible_facts['user_dir'] }}/.oh-my-zsh/custom/themes/"
+    mode: "0644"
+
+- name: "Zsh | Set theme in ~/.zshrc"
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['user_dir'] }}/.zshrc"
+    regexp: '^ZSH_THEME='
+    line: 'ZSH_THEME="robbyrussell-path"'
+    insertbefore: '^source \$ZSH/oh-my-zsh\.sh'
+
 - name: "Zsh | Enable plugins in ~/.zshrc"
   ansible.builtin.lineinfile:
     path: "{{ ansible_facts['user_dir'] }}/.zshrc"
